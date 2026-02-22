@@ -24,13 +24,21 @@ export default function LoginScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Salary Manager</Text>
-      <TextInput style={styles.input} value={username} onChangeText={setUsername} placeholder="Username" autoCapitalize="none" />
+      <TextInput
+        style={styles.input}
+        value={username}
+        onChangeText={setUsername}
+        placeholder="Username"
+        placeholderTextColor="#6b7280"
+        autoCapitalize="none"
+      />
       <View style={styles.passwordRow}>
         <TextInput
           style={styles.passwordInput}
           value={password}
           onChangeText={setPassword}
           placeholder="Password"
+          placeholderTextColor="#6b7280"
           secureTextEntry={!showPassword}
         />
         <Pressable style={styles.eyeButton} onPress={() => setShowPassword((prev) => !prev)}>

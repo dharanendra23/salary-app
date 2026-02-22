@@ -37,12 +37,13 @@ export default function AdminEmployeesScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.header}>Create Employee</Text>
-      <TextInput style={styles.input} placeholder="Name" value={name} onChangeText={setName} />
-      <TextInput style={styles.input} placeholder="Username" value={username} onChangeText={setUsername} autoCapitalize="none" />
+      <TextInput style={styles.input} placeholder="Name" placeholderTextColor="#6b7280" value={name} onChangeText={setName} />
+      <TextInput style={styles.input} placeholder="Username" placeholderTextColor="#6b7280" value={username} onChangeText={setUsername} autoCapitalize="none" />
       <View style={styles.passwordRow}>
         <TextInput
           style={styles.passwordInput}
           placeholder="Password"
+          placeholderTextColor="#6b7280"
           value={password}
           onChangeText={setPassword}
           secureTextEntry={!showPassword}
@@ -51,10 +52,11 @@ export default function AdminEmployeesScreen() {
           <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color="#111" />
         </Pressable>
       </View>
-      <TextInput style={styles.input} placeholder="Per day salary" value={salary} onChangeText={setSalary} keyboardType="decimal-pad" />
+      <TextInput style={styles.input} placeholder="Per day salary" placeholderTextColor="#6b7280" value={salary} onChangeText={setSalary} keyboardType="decimal-pad" />
       <TextInput
         style={styles.input}
         placeholder="Initial lend balance"
+        placeholderTextColor="#6b7280"
         value={initialLendBalance}
         onChangeText={setInitialLendBalance}
         keyboardType="decimal-pad"

@@ -215,12 +215,12 @@ export default function AdminEmployeeDetailScreen() {
         </Pressable>
       </View>
 
-      <TextInput style={styles.input} value={year} onChangeText={setYear} placeholder="Year" keyboardType="number-pad" />
-      <TextInput style={styles.input} value={month} onChangeText={setMonth} placeholder="Month" keyboardType="number-pad" />
+      <TextInput style={styles.input} value={year} onChangeText={setYear} placeholder="Year" placeholderTextColor="#6b7280" keyboardType="number-pad" />
+      <TextInput style={styles.input} value={month} onChangeText={setMonth} placeholder="Month" placeholderTextColor="#6b7280" keyboardType="number-pad" />
 
       {panel === 'ATTENDANCE' && (
         <View>
-          <TextInput style={styles.input} value={attendanceDay} onChangeText={setAttendanceDay} placeholder="Day" keyboardType="number-pad" />
+          <TextInput style={styles.input} value={attendanceDay} onChangeText={setAttendanceDay} placeholder="Day" placeholderTextColor="#6b7280" keyboardType="number-pad" />
           {attendanceStatuses.map((status) => (
             <Pressable key={status} style={attendanceButtonStyle(status)} onPress={() => markAttendance(status)}>
               <Text style={styles.primaryButtonText}>Mark {status}</Text>
@@ -272,8 +272,8 @@ export default function AdminEmployeeDetailScreen() {
                   <Text style={styles.primaryButtonText}>Mark Unpaid</Text>
                 </Pressable>
               </View>
-              <TextInput style={styles.input} value={adjAmount} onChangeText={setAdjAmount} placeholder="Adjustment amount" keyboardType="decimal-pad" />
-              <TextInput style={styles.input} value={adjNote} onChangeText={setAdjNote} placeholder="Adjustment note" />
+              <TextInput style={styles.input} value={adjAmount} onChangeText={setAdjAmount} placeholder="Adjustment amount" placeholderTextColor="#6b7280" keyboardType="decimal-pad" />
+              <TextInput style={styles.input} value={adjNote} onChangeText={setAdjNote} placeholder="Adjustment note" placeholderTextColor="#6b7280" />
               <View style={styles.row}>
                 <Pressable style={styles.halfButton} onPress={() => addAdjustment('ADD')}><Text style={styles.primaryButtonText}>Add</Text></Pressable>
                 <Pressable style={styles.halfButtonDanger} onPress={() => addAdjustment('SUBTRACT')}><Text style={styles.primaryButtonText}>Subtract</Text></Pressable>
@@ -301,9 +301,9 @@ export default function AdminEmployeeDetailScreen() {
               <Text style={styles.primaryButtonText}>Repay</Text>
             </Pressable>
           </View>
-          <TextInput style={styles.input} value={lendDate} onChangeText={setLendDate} placeholder="Date (YYYY-MM-DD)" />
-          <TextInput style={styles.input} value={lendAmount} onChangeText={setLendAmount} placeholder="Amount" keyboardType="decimal-pad" />
-          <TextInput style={styles.input} value={lendNote} onChangeText={setLendNote} placeholder="Note" />
+          <TextInput style={styles.input} value={lendDate} onChangeText={setLendDate} placeholder="Date (YYYY-MM-DD)" placeholderTextColor="#6b7280" />
+          <TextInput style={styles.input} value={lendAmount} onChangeText={setLendAmount} placeholder="Amount" placeholderTextColor="#6b7280" keyboardType="decimal-pad" />
+          <TextInput style={styles.input} value={lendNote} onChangeText={setLendNote} placeholder="Note" placeholderTextColor="#6b7280" />
           <Pressable style={styles.primaryButton} onPress={addLendTransaction}>
             <Text style={styles.primaryButtonText}>Save Lend Transaction</Text>
           </Pressable>

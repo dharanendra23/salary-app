@@ -12,7 +12,10 @@
       "package": "com.salary.manager"
     },
     "extra": {
-      "apiBaseUrl": "http://10.0.2.2:8080"
+      "apiBaseUrl": "https://salary-app-tqx6.onrender.com",
+      "eas": {
+        "projectId": "3fee6b61-d5d8-46c9-bd71-838853b76cc7"
+      }
     }
   }
 }
