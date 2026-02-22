@@ -7,10 +7,10 @@ spring:
 
 app:
   firebase:
-    credentials-path: ${FIREBASE_CREDENTIALS_PATH:./service-account.json}
+    credentials-path: ${FIREBASE_CREDENTIALS_PATH}
   jwt:
     # Use a base64 encoded 256-bit secret
-    secret: ${JWT_SECRET:ZmFrZS1zZWNyZXQtZm9yLWRldi1vbmx5LWNoYW5nZS1tZQ==}
+    secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
   admin:
     username: ${ADMIN_USERNAME}
