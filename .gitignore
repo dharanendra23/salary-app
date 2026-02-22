@@ -1,0 +1,21 @@
+# Node / Expo
+mobile/node_modules/
+mobile/.expo/
+mobile/.expo-shared/
+mobile/dist/
+
+# Gradle / Java
+backend/.gradle/
+backend/build/
+backend/out/
+
+# OS / IDE
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Secrets
+backend/service-account.json
+*.env
