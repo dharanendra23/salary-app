@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import * as Notifications from 'expo-notifications';
-import { Alert } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import { Alert, StatusBar } from 'react-native';
 import { AuthProvider } from './src/context/AuthContext';
 import RootNavigator from './src/navigation/RootNavigator';
 
@@ -33,7 +32,7 @@ export default function App() {
   return (
     <AuthProvider>
       <NotificationBootstrap>
-        <StatusBar style="dark" backgroundColor="#ffffff" translucent={false} />
+        <StatusBar barStyle="dark-content" backgroundColor="#ffffff" translucent={false} />
         <RootNavigator />
       </NotificationBootstrap>
     </AuthProvider>

@@ -12,9 +12,6 @@ app:
     # Use a base64 encoded 256-bit secret
     secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
-  admin:
-    username: ${ADMIN_USERNAME}
-    password: ${ADMIN_PASSWORD}
   salary:
     # Every day at 8 PM; logic runs only on month end.
     cron: ${SALARY_CRON:0 0 20 * * *}

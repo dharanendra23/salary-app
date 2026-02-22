@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import { apiRequest } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -201,133 +211,126 @@ export default function AdminEmployeeDetailScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.header}>{employeeName}</Text>
-      <View style={styles.actionsRow}>
-        <Pressable style={[styles.actionButton, panel === 'ATTENDANCE' && styles.actionButtonActive]} onPress={() => setPanel('ATTENDANCE')}>
-          <Text style={panel === 'ATTENDANCE' ? styles.actionTextActive : styles.actionText}>Attendance</Text>
-        </Pressable>
-        <Pressable style={[styles.actionButton, panel === 'SALARY' && styles.actionButtonActive]} onPress={() => setPanel('SALARY')}>
-          <Text style={panel === 'SALARY' ? styles.actionTextActive : styles.actionText}>Salary</Text>
-        </Pressable>
-        <Pressable style={[styles.actionButton, panel === 'LEND' && styles.actionButtonActive]} onPress={() => setPanel('LEND')}>
-          <Text style={panel === 'LEND' ? styles.actionTextActive : styles.actionText}>Lend Balance</Text>
-        </Pressable>
-      </View>
-
-      <TextInput style={styles.input} value={year} onChangeText={setYear} placeholder="Year" placeholderTextColor="#6b7280" keyboardType="number-pad" />
-      <TextInput style={styles.input} value={month} onChangeText={setMonth} placeholder="Month" placeholderTextColor="#6b7280" keyboardType="number-pad" />
-
-      {panel === 'ATTENDANCE' && (
-        <View>
-          <TextInput style={styles.input} value={attendanceDay} onChangeText={setAttendanceDay} placeholder="Day" placeholderTextColor="#6b7280" keyboardType="number-pad" />
-          {attendanceStatuses.map((status) => (
-            <Pressable key={status} style={attendanceButtonStyle(status)} onPress={() => markAttendance(status)}>
-              <Text style={styles.primaryButtonText}>Mark {status}</Text>
-            </Pressable>
-          ))}
-          {attendanceCalendar && (
-            <View style={styles.calendarContainer}>
-              <Text>Present: {attendanceCalendar.presentDays} | Absent: {attendanceCalendar.absentDays} | Half: {attendanceCalendar.halfDays}</Text>
-              <FlatList
-                data={attendanceCalendar.days}
-                keyExtractor={(day) => String(day.day)}
-                numColumns={7}
-                scrollEnabled={false}
-                renderItem={({ item }) => (
-                  <View style={[styles.dayCell, dayStatusStyle(item.status)]}>
-                    <Text style={styles.dayWeekday}>{weekdayLabel(item.day)}</Text>
-                    <Text style={styles.dayNumber}>{item.day}</Text>
-                    <Text style={styles.dayStatus}>{item.status === 'HALF_DAY' ? 'H' : item.status === 'ABSENT' ? 'A' : 'P'}</Text>
-                  </View>
-                )}
-              />
-            </View>
-          )}
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <Text style={styles.header}>{employeeName}</Text>
+        <View style={styles.actionsRow}>
+          <Pressable style={[styles.actionButton, panel === 'ATTENDANCE' && styles.actionButtonActive]} onPress={() => setPanel('ATTENDANCE')}>
+            <Text style={panel === 'ATTENDANCE' ? styles.actionTextActive : styles.actionText}>Attendance</Text>
+          </Pressable>
+          <Pressable style={[styles.actionButton, panel === 'SALARY' && styles.actionButtonActive]} onPress={() => setPanel('SALARY')}>
+            <Text style={panel === 'SALARY' ? styles.actionTextActive : styles.actionText}>Salary</Text>
+          </Pressable>
+          <Pressable style={[styles.actionButton, panel === 'LEND' && styles.actionButtonActive]} onPress={() => setPanel('LEND')}>
+            <Text style={panel === 'LEND' ? styles.actionTextActive : styles.actionText}>Lend Balance</Text>
+          </Pressable>
         </View>
-      )}
 
-      {panel === 'SALARY' && (
-        <View>
-          <Pressable style={styles.primaryButton} onPress={calculateSalaryTillDate}>
-            <Text style={styles.primaryButtonText}>Calculate Salary Till Date</Text>
-          </Pressable>
-          <Pressable style={styles.secondaryButton} onPress={calculateSalaryFullMonth}>
-            <Text style={styles.secondaryButtonText}>Calculate Full Month Salary</Text>
-          </Pressable>
-          <Pressable style={styles.secondaryButton} onPress={loadSalary}>
-            <Text style={styles.secondaryButtonText}>Load Salary</Text>
-          </Pressable>
-          {salaryRun && (
-            <View style={styles.infoCard}>
-              <Text style={styles.infoTitle}>{salaryRun.id}</Text>
-              <Text>Present: {salaryRun.presentDays} | Absent: {salaryRun.absentDays} | Half: {salaryRun.halfDays}</Text>
-              <Text>Base: {salaryRun.baseSalary} | Final: {salaryRun.finalSalary}</Text>
-              <Text style={styles.balance}>Status: {salaryRun.paid ? 'Paid' : 'Not Paid'}</Text>
-              <View style={styles.row}>
-                <Pressable style={styles.halfButton} onPress={() => setSalaryPaidStatus(true)}>
-                  <Text style={styles.primaryButtonText}>Mark Paid</Text>
-                </Pressable>
-                <Pressable style={styles.halfButtonDanger} onPress={() => setSalaryPaidStatus(false)}>
-                  <Text style={styles.primaryButtonText}>Mark Unpaid</Text>
-                </Pressable>
-              </View>
-              <TextInput style={styles.input} value={adjAmount} onChangeText={setAdjAmount} placeholder="Adjustment amount" placeholderTextColor="#6b7280" keyboardType="decimal-pad" />
-              <TextInput style={styles.input} value={adjNote} onChangeText={setAdjNote} placeholder="Adjustment note" placeholderTextColor="#6b7280" />
-              <View style={styles.row}>
-                <Pressable style={styles.halfButton} onPress={() => addAdjustment('ADD')}><Text style={styles.primaryButtonText}>Add</Text></Pressable>
-                <Pressable style={styles.halfButtonDanger} onPress={() => addAdjustment('SUBTRACT')}><Text style={styles.primaryButtonText}>Subtract</Text></Pressable>
-              </View>
-            </View>
-          )}
-        </View>
-      )}
+        <TextInput style={styles.input} value={year} onChangeText={setYear} placeholder="Year" placeholderTextColor="#6b7280" keyboardType="number-pad" />
+        <TextInput style={styles.input} value={month} onChangeText={setMonth} placeholder="Month" placeholderTextColor="#6b7280" keyboardType="number-pad" />
 
-      {panel === 'LEND' && (
-        <View>
-          <Pressable style={styles.secondaryButton} onPress={loadLend}>
-            <Text style={styles.secondaryButtonText}>Refresh Lend Balance</Text>
-          </Pressable>
-          {lend && (
-            <View style={styles.infoCard}>
-              <Text style={styles.balance}>Current Balance: {lend.currentBalance}</Text>
-            </View>
-          )}
-          <View style={styles.row}>
-            <Pressable style={[styles.halfButton, lendType === 'LEND' && styles.activeType]} onPress={() => setLendType('LEND')}>
-              <Text style={styles.primaryButtonText}>Lend</Text>
-            </Pressable>
-            <Pressable style={[styles.halfButtonDanger, lendType === 'REPAY' && styles.activeType]} onPress={() => setLendType('REPAY')}>
-              <Text style={styles.primaryButtonText}>Repay</Text>
-            </Pressable>
-          </View>
-          <TextInput style={styles.input} value={lendDate} onChangeText={setLendDate} placeholder="Date (YYYY-MM-DD)" placeholderTextColor="#6b7280" />
-          <TextInput style={styles.input} value={lendAmount} onChangeText={setLendAmount} placeholder="Amount" placeholderTextColor="#6b7280" keyboardType="decimal-pad" />
-          <TextInput style={styles.input} value={lendNote} onChangeText={setLendNote} placeholder="Note" placeholderTextColor="#6b7280" />
-          <Pressable style={styles.primaryButton} onPress={addLendTransaction}>
-            <Text style={styles.primaryButtonText}>Save Lend Transaction</Text>
-          </Pressable>
-          {lend && (
-            <FlatList
-              data={lend.transactions}
-              keyExtractor={(item) => item.id}
-              renderItem={({ item }) => (
-                <View style={styles.txCard}>
-                  <Text style={styles.infoTitle}>{item.date} - {item.type}</Text>
-                  <Text>Amount: {item.amount}</Text>
-                  <Text>Note: {item.note}</Text>
+        {panel === 'ATTENDANCE' && (
+          <View>
+            <TextInput style={styles.input} value={attendanceDay} onChangeText={setAttendanceDay} placeholder="Day" placeholderTextColor="#6b7280" keyboardType="number-pad" />
+            {attendanceStatuses.map((status) => (
+              <Pressable key={status} style={attendanceButtonStyle(status)} onPress={() => markAttendance(status)}>
+                <Text style={styles.primaryButtonText}>Mark {status}</Text>
+              </Pressable>
+            ))}
+            {attendanceCalendar && (
+              <View style={styles.calendarContainer}>
+                <Text>Present: {attendanceCalendar.presentDays} | Absent: {attendanceCalendar.absentDays} | Half: {attendanceCalendar.halfDays}</Text>
+                <View style={styles.calendarGrid}>
+                  {attendanceCalendar.days.map((item) => (
+                    <View key={item.day} style={[styles.dayCell, dayStatusStyle(item.status)]}>
+                      <Text style={styles.dayWeekday}>{weekdayLabel(item.day)}</Text>
+                      <Text style={styles.dayNumber}>{item.day}</Text>
+                      <Text style={styles.dayStatus}>{item.status === 'HALF_DAY' ? 'H' : item.status === 'ABSENT' ? 'A' : 'P'}</Text>
+                    </View>
+                  ))}
                 </View>
-              )}
-            />
-          )}
-        </View>
-      )}
-    </View>
+              </View>
+            )}
+          </View>
+        )}
+
+        {panel === 'SALARY' && (
+          <View>
+            <Pressable style={styles.primaryButton} onPress={calculateSalaryTillDate}>
+              <Text style={styles.primaryButtonText}>Calculate Salary Till Date</Text>
+            </Pressable>
+            <Pressable style={styles.secondaryButton} onPress={calculateSalaryFullMonth}>
+              <Text style={styles.secondaryButtonText}>Calculate Full Month Salary</Text>
+            </Pressable>
+            <Pressable style={styles.secondaryButton} onPress={loadSalary}>
+              <Text style={styles.secondaryButtonText}>Load Salary</Text>
+            </Pressable>
+            {salaryRun && (
+              <View style={styles.infoCard}>
+                <Text style={styles.infoTitle}>{salaryRun.id}</Text>
+                <Text>Present: {salaryRun.presentDays} | Absent: {salaryRun.absentDays} | Half: {salaryRun.halfDays}</Text>
+                <Text>Base: {salaryRun.baseSalary} | Final: {salaryRun.finalSalary}</Text>
+                <Text style={styles.balance}>Status: {salaryRun.paid ? 'Paid' : 'Not Paid'}</Text>
+                <View style={styles.row}>
+                  <Pressable style={styles.halfButton} onPress={() => setSalaryPaidStatus(true)}>
+                    <Text style={styles.primaryButtonText}>Mark Paid</Text>
+                  </Pressable>
+                  <Pressable style={styles.halfButtonDanger} onPress={() => setSalaryPaidStatus(false)}>
+                    <Text style={styles.primaryButtonText}>Mark Unpaid</Text>
+                  </Pressable>
+                </View>
+                <TextInput style={styles.input} value={adjAmount} onChangeText={setAdjAmount} placeholder="Adjustment amount" placeholderTextColor="#6b7280" keyboardType="decimal-pad" />
+                <TextInput style={styles.input} value={adjNote} onChangeText={setAdjNote} placeholder="Adjustment note" placeholderTextColor="#6b7280" />
+                <View style={styles.row}>
+                  <Pressable style={styles.halfButton} onPress={() => addAdjustment('ADD')}><Text style={styles.primaryButtonText}>Add</Text></Pressable>
+                  <Pressable style={styles.halfButtonDanger} onPress={() => addAdjustment('SUBTRACT')}><Text style={styles.primaryButtonText}>Subtract</Text></Pressable>
+                </View>
+              </View>
+            )}
+          </View>
+        )}
+
+        {panel === 'LEND' && (
+          <View>
+            <Pressable style={styles.secondaryButton} onPress={loadLend}>
+              <Text style={styles.secondaryButtonText}>Refresh Lend Balance</Text>
+            </Pressable>
+            {lend && (
+              <View style={styles.infoCard}>
+                <Text style={styles.balance}>Current Balance: {lend.currentBalance}</Text>
+              </View>
+            )}
+            <View style={styles.row}>
+              <Pressable style={[styles.halfButton, lendType === 'LEND' && styles.activeType]} onPress={() => setLendType('LEND')}>
+                <Text style={styles.primaryButtonText}>Lend</Text>
+              </Pressable>
+              <Pressable style={[styles.halfButtonDanger, lendType === 'REPAY' && styles.activeType]} onPress={() => setLendType('REPAY')}>
+                <Text style={styles.primaryButtonText}>Repay</Text>
+              </Pressable>
+            </View>
+            <TextInput style={styles.input} value={lendDate} onChangeText={setLendDate} placeholder="Date (YYYY-MM-DD)" placeholderTextColor="#6b7280" />
+            <TextInput style={styles.input} value={lendAmount} onChangeText={setLendAmount} placeholder="Amount" placeholderTextColor="#6b7280" keyboardType="decimal-pad" />
+            <TextInput style={styles.input} value={lendNote} onChangeText={setLendNote} placeholder="Note" placeholderTextColor="#6b7280" />
+            <Pressable style={styles.primaryButton} onPress={addLendTransaction}>
+              <Text style={styles.primaryButtonText}>Save Lend Transaction</Text>
+            </Pressable>
+            {lend && lend.transactions.map((item) => (
+              <View key={item.id} style={styles.txCard}>
+                <Text style={styles.infoTitle}>{item.date} - {item.type}</Text>
+                <Text>Amount: {item.amount}</Text>
+                <Text>Note: {item.note}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 16, backgroundColor: '#fff' },
+  scrollContent: { paddingBottom: 24 },
   header: { fontSize: 22, fontWeight: '700', marginBottom: 10 },
   actionsRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   actionButton: { flex: 1, borderWidth: 1, borderColor: '#d6d6d6', borderRadius: 8, padding: 10 },
@@ -335,7 +338,7 @@ const styles = StyleSheet.create({
   actionText: { textAlign: 'center', color: '#333' },
   actionTextActive: { textAlign: 'center', color: '#0f62fe', fontWeight: '700' },
 
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 10, padding: 10, marginBottom: 8 },
+  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 10, padding: 10, marginBottom: 8, color: '#111' },
   primaryButton: { backgroundColor: '#0f62fe', borderRadius: 10, padding: 12, marginBottom: 8 },
   presentButton: { backgroundColor: '#0f62fe', borderRadius: 10, padding: 12, marginBottom: 8 },
   absentButton: { backgroundColor: '#c62828', borderRadius: 10, padding: 12, marginBottom: 8 },
@@ -345,6 +348,7 @@ const styles = StyleSheet.create({
   secondaryButtonText: { color: '#13315c', textAlign: 'center', fontWeight: '700' },
 
   calendarContainer: { marginTop: 8, borderWidth: 1, borderColor: '#ddd', borderRadius: 10, padding: 8 },
+  calendarGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
   dayCell: { width: '13.7%', aspectRatio: 1, borderRadius: 8, margin: '0.3%', alignItems: 'center', justifyContent: 'center' },
   dayPresent: { backgroundColor: '#e8f5e9' },
   dayAbsent: { backgroundColor: '#ffebee' },

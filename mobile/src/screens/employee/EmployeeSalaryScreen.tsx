@@ -73,20 +73,21 @@ export default function EmployeeSalaryScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.header}>My Salary History</Text>
-      {lend && (
-        <View style={styles.lendCard}>
-          <Text style={styles.cardTitle}>Lend Balance</Text>
-          <Text style={styles.final}>Current: {lend.currentBalance}</Text>
-          {lend.transactions.map((tx) => (
-            <Text key={tx.id}>
-              {tx.date} | {tx.type} | {tx.amount} | {tx.note}
-            </Text>
-          ))}
-        </View>
-      )}
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
+        ListEmptyComponent={<Text style={styles.emptyText}>No salary slip available</Text>}
+        ListHeaderComponent={lend ? (
+          <View style={styles.lendCard}>
+            <Text style={styles.cardTitle}>Lend Balance</Text>
+            <Text style={styles.final}>Current: {lend.currentBalance}</Text>
+            {lend.transactions.map((tx) => (
+              <Text key={tx.id} style={styles.lendRow}>
+                {tx.date} | {tx.type} | {tx.amount} | {tx.note}
+              </Text>
+            ))}
+          </View>
+        ) : null}
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{item.year}-{String(item.month).padStart(2, '0')}</Text>
@@ -145,6 +146,8 @@ const styles = StyleSheet.create({
   cardTitle: { fontWeight: '700', fontSize: 16, marginBottom: 4 },
   final: { marginTop: 4, fontWeight: '700' },
   status: { marginTop: 4, color: '#333', fontWeight: '600' },
+  emptyText: { textAlign: 'center', marginTop: 20, color: '#666', fontSize: 16 },
+  lendRow: { color: '#333' },
   secondaryButton: { marginTop: 8, backgroundColor: '#e9eef9', borderRadius: 10, padding: 10 },
   secondaryButtonText: { color: '#13315c', textAlign: 'center', fontWeight: '700' },
   button: { marginTop: 8, backgroundColor: '#0f62fe', borderRadius: 10, padding: 10 },

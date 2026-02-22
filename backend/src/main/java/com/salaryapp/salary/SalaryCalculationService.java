@@ -35,12 +35,13 @@ public class SalaryCalculationService {
 
     public List<SalaryRun> calculateForMonth(int year, int month, Integer upToDay, Boolean fullMonth) {
         int daysInMonth = YearMonth.of(year, month).lengthOfMonth();
-        int effectiveUpToDay = resolveEffectiveUpToDay(year, month, upToDay, daysInMonth, Boolean.TRUE.equals(fullMonth));
+        boolean fullMonthFlag = Boolean.TRUE.equals(fullMonth);
+        int effectiveUpToDay = resolveEffectiveUpToDay(year, month, upToDay, daysInMonth, fullMonthFlag);
         List<Employee> employees = employeeService.list();
         List<SalaryRun> result = new ArrayList<>();
         for (Employee employee : employees) {
             if (!employee.isActive()) continue;
-            SalaryRun run = calculateSingleEmployee(employee, year, month, effectiveUpToDay);
+            SalaryRun run = calculateSingleEmployee(employee, year, month, effectiveUpToDay, fullMonthFlag);
             result.add(run);
         }
         return result;
@@ -52,9 +53,10 @@ public class SalaryCalculationService {
 
     public SalaryRun calculateForEmployee(String employeeId, int year, int month, Integer upToDay, Boolean fullMonth) {
         int daysInMonth = YearMonth.of(year, month).lengthOfMonth();
-        int effectiveUpToDay = resolveEffectiveUpToDay(year, month, upToDay, daysInMonth, Boolean.TRUE.equals(fullMonth));
+        boolean fullMonthFlag = Boolean.TRUE.equals(fullMonth);
+        int effectiveUpToDay = resolveEffectiveUpToDay(year, month, upToDay, daysInMonth, fullMonthFlag);
         Employee employee = employeeService.getById(employeeId);
-        return calculateSingleEmployee(employee, year, month, effectiveUpToDay);
+        return calculateSingleEmployee(employee, year, month, effectiveUpToDay, fullMonthFlag);
     }
 
     public SalaryRun calculateSingleEmployee(Employee employee, int year, int month) {
@@ -63,20 +65,42 @@ public class SalaryCalculationService {
     }
 
     public SalaryRun calculateSingleEmployee(Employee employee, int year, int month, int upToDay) {
+        return calculateSingleEmployee(employee, year, month, upToDay, false);
+    }
+
+    public SalaryRun calculateSingleEmployee(Employee employee, int year, int month, int upToDay, boolean fullMonth) {
         try {
-            var summary = attendanceService.summarize(employee.getId(), year, month, upToDay);
+            int daysInMonth = YearMonth.of(year, month).lengthOfMonth();
+            int effectiveUpToDay = Math.max(1, Math.min(upToDay, daysInMonth));
+
+            String id = runId(employee.getId(), year, month);
+            SalaryRun existing = getOptionalById(id).orElse(null);
+            int paidThroughDay = existing == null ? 0 : existing.getPaidThroughDay();
+            int calculatedFromDay = Math.min(paidThroughDay + 1, effectiveUpToDay);
+            int calculatedToDay = effectiveUpToDay;
+
+            var summary = attendanceService.summarizeRange(
+                    employee.getId(),
+                    year,
+                    month,
+                    calculatedFromDay,
+                    calculatedToDay
+            );
             BigDecimal base = employee.getPerDaySalary()
                     .multiply(BigDecimal.valueOf(summary.presentDays()))
                     .add(employee.getPerDaySalary()
                             .divide(BigDecimal.valueOf(2), 2, RoundingMode.HALF_UP)
                             .multiply(BigDecimal.valueOf(summary.halfDays())));
 
-            String id = runId(employee.getId(), year, month);
+            boolean lockedForEmployee = shouldAutoLockForEmployeeView(year, month, calculatedToDay, fullMonth);
             SalaryRun run = SalaryRun.builder()
                     .id(id)
                     .employeeId(employee.getId())
                     .year(year)
                     .month(month)
+                    .calculatedFromDay(calculatedFromDay)
+                    .calculatedToDay(calculatedToDay)
+                    .paidThroughDay(paidThroughDay)
                     .perDaySalary(employee.getPerDaySalary())
                     .presentDays(summary.presentDays())
                     .absentDays(summary.absentDays())
@@ -84,11 +108,13 @@ public class SalaryCalculationService {
                     .baseSalary(base)
                     .finalSalary(base)
                     .paid(false)
+                    .visibleToEmployee(lockedForEmployee)
                     .paidAt(null)
                     .generatedAt(Instant.now())
                     .adjustments(new ArrayList<>())
                     .build();
 
+            // Persist current draft for admin actions (adjustments/mark paid).
             save(run);
             return run;
         } catch (Exception e) {
@@ -117,8 +143,17 @@ public class SalaryCalculationService {
 
     public SalaryRun setPaidStatus(String salaryRunId, boolean paid) {
         SalaryRun run = getById(salaryRunId);
-        run.setPaid(paid);
-        run.setPaidAt(paid ? Instant.now() : null);
+        if (paid) {
+            int daysInMonth = YearMonth.of(run.getYear(), run.getMonth()).lengthOfMonth();
+            int newPaidThroughDay = Math.max(run.getPaidThroughDay(), run.getCalculatedToDay());
+            run.setPaidThroughDay(Math.min(newPaidThroughDay, daysInMonth));
+            run.setVisibleToEmployee(true);
+            run.setPaidAt(Instant.now());
+            run.setPaid(run.getPaidThroughDay() >= daysInMonth);
+        } else {
+            run.setPaid(false);
+            run.setPaidAt(null);
+        }
         save(run);
         return run;
     }
@@ -147,7 +182,10 @@ public class SalaryCalculationService {
                     .get().get().getDocuments();
             List<SalaryRun> items = new ArrayList<>();
             for (QueryDocumentSnapshot doc : docs) {
-                items.add(mapDoc(doc.getId(), doc.getData()));
+                SalaryRun run = mapDoc(doc.getId(), doc.getData());
+                if (run.isVisibleToEmployee() || run.isPaid()) {
+                    items.add(run);
+                }
             }
             return items;
         } catch (Exception e) {
@@ -160,6 +198,18 @@ public class SalaryCalculationService {
             var doc = firestore.collection(SALARY_RUNS).document(salaryRunId).get().get();
             if (!doc.exists()) throw new RuntimeException("Salary run not found");
             return mapDoc(doc.getId(), Objects.requireNonNull(doc.getData()));
+        } catch (Exception e) {
+            throw new RuntimeException("Unable to fetch salary run", e);
+        }
+    }
+
+    private Optional<SalaryRun> getOptionalById(String salaryRunId) {
+        try {
+            var doc = firestore.collection(SALARY_RUNS).document(salaryRunId).get().get();
+            if (!doc.exists()) {
+                return Optional.empty();
+            }
+            return Optional.of(mapDoc(doc.getId(), Objects.requireNonNull(doc.getData())));
         } catch (Exception e) {
             throw new RuntimeException("Unable to fetch salary run", e);
         }
@@ -181,6 +231,9 @@ public class SalaryCalculationService {
             payload.put("employeeId", run.getEmployeeId());
             payload.put("year", run.getYear());
             payload.put("month", run.getMonth());
+            payload.put("calculatedFromDay", run.getCalculatedFromDay());
+            payload.put("calculatedToDay", run.getCalculatedToDay());
+            payload.put("paidThroughDay", run.getPaidThroughDay());
             payload.put("perDaySalary", run.getPerDaySalary().doubleValue());
             payload.put("presentDays", run.getPresentDays());
             payload.put("absentDays", run.getAbsentDays());
@@ -189,6 +242,7 @@ public class SalaryCalculationService {
             payload.put("finalSalary", run.getFinalSalary().doubleValue());
             payload.put("adjustments", adjustments);
             payload.put("paid", run.isPaid());
+            payload.put("visibleToEmployee", run.isVisibleToEmployee());
             payload.put("paidAt", run.getPaidAt() == null ? null : run.getPaidAt().toString());
             payload.put("generatedAt", run.getGeneratedAt().toString());
 
@@ -216,6 +270,9 @@ public class SalaryCalculationService {
                 .employeeId((String) data.get("employeeId"))
                 .year(((Number) data.get("year")).intValue())
                 .month(((Number) data.get("month")).intValue())
+                .calculatedFromDay(((Number) data.getOrDefault("calculatedFromDay", 1)).intValue())
+                .calculatedToDay(((Number) data.getOrDefault("calculatedToDay", 0)).intValue())
+                .paidThroughDay(((Number) data.getOrDefault("paidThroughDay", 0)).intValue())
                 .perDaySalary(BigDecimal.valueOf((Double) data.get("perDaySalary")))
                 .presentDays(((Number) data.get("presentDays")).intValue())
                 .absentDays(((Number) data.get("absentDays")).intValue())
@@ -224,6 +281,7 @@ public class SalaryCalculationService {
                 .adjustments(adjustments)
                 .finalSalary(BigDecimal.valueOf((Double) data.get("finalSalary")))
                 .paid(Boolean.TRUE.equals(data.get("paid")))
+                .visibleToEmployee(Boolean.TRUE.equals(data.getOrDefault("visibleToEmployee", data.get("paid"))))
                 .paidAt(data.get("paidAt") == null ? null : Instant.parse((String) data.get("paidAt")))
                 .generatedAt(Instant.parse((String) data.get("generatedAt")))
                 .build();
@@ -247,5 +305,17 @@ public class SalaryCalculationService {
 
         int candidate = requestedUpToDay == null ? defaultUpToDay : requestedUpToDay;
         return Math.max(1, Math.min(candidate, daysInMonth));
+    }
+
+    private boolean shouldAutoLockForEmployeeView(int year, int month, int calculatedToDay, boolean fullMonth) {
+        if (!fullMonth) {
+            return false;
+        }
+        int daysInMonth = YearMonth.of(year, month).lengthOfMonth();
+        if (calculatedToDay != daysInMonth) {
+            return false;
+        }
+        LocalDate today = LocalDate.now();
+        return today.getYear() == year && today.getMonthValue() == month && today.getDayOfMonth() == daysInMonth;
     }
 }

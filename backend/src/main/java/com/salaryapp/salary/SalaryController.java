@@ -69,7 +69,7 @@ public class SalaryController {
     public ResponseEntity<SalaryRun> mySalaryDetail(@PathVariable String salaryRunId, Authentication authentication) {
         UserAccount user = (UserAccount) authentication.getPrincipal();
         SalaryRun run = salaryCalculationService.getById(salaryRunId);
-        if (!run.getEmployeeId().equals(user.getEmployeeId())) {
+        if (!run.getEmployeeId().equals(user.getEmployeeId()) || !run.isVisibleToEmployee()) {
             return ResponseEntity.status(403).build();
         }
         return ResponseEntity.ok(run);
@@ -79,7 +79,7 @@ public class SalaryController {
     public ResponseEntity<byte[]> downloadPayslip(@PathVariable String salaryRunId, Authentication authentication) {
         UserAccount user = (UserAccount) authentication.getPrincipal();
         SalaryRun run = salaryCalculationService.getById(salaryRunId);
-        if (!run.getEmployeeId().equals(user.getEmployeeId())) {
+        if (!run.getEmployeeId().equals(user.getEmployeeId()) || !run.isVisibleToEmployee()) {
             return ResponseEntity.status(403).build();
         }
 

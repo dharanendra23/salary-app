@@ -52,9 +52,14 @@ public class AttendanceService {
     }
 
     public AttendanceDtos.MonthlyAttendanceSummary summarize(String employeeId, int year, int month, int upToDay) {
+        return summarizeRange(employeeId, year, month, 1, upToDay);
+    }
+
+    public AttendanceDtos.MonthlyAttendanceSummary summarizeRange(String employeeId, int year, int month, int fromDay, int toDay) {
         YearMonth yearMonth = YearMonth.of(year, month);
         int daysInMonth = yearMonth.lengthOfMonth();
-        int effectiveUpToDay = Math.max(1, Math.min(upToDay, daysInMonth));
+        int effectiveFromDay = Math.max(1, Math.min(fromDay, daysInMonth));
+        int effectiveToDay = Math.max(effectiveFromDay, Math.min(toDay, daysInMonth));
         int absent = 0;
         int half = 0;
 
@@ -74,7 +79,7 @@ public class AttendanceService {
                     } catch (NumberFormatException ignored) {
                         continue;
                     }
-                    if (day < 1 || day > effectiveUpToDay) {
+                    if (day < effectiveFromDay || day > effectiveToDay) {
                         continue;
                     }
                     String status = entry.getValue();
@@ -82,7 +87,8 @@ public class AttendanceService {
                     if (AttendanceStatus.HALF_DAY.name().equals(status)) half++;
                 }
             }
-            int present = effectiveUpToDay - absent - half;
+            int totalDays = effectiveToDay - effectiveFromDay + 1;
+            int present = totalDays - absent - half;
             return new AttendanceDtos.MonthlyAttendanceSummary(employeeId, year, month, present, absent, half);
         } catch (Exception e) {
             throw new RuntimeException("Unable to summarize attendance", e);

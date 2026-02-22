@@ -19,6 +19,9 @@ public class SalaryRun {
     private String employeeId;
     private int year;
     private int month;
+    private int calculatedFromDay;
+    private int calculatedToDay;
+    private int paidThroughDay;
     private BigDecimal perDaySalary;
     private int presentDays;
     private int absentDays;
@@ -28,6 +31,7 @@ public class SalaryRun {
     private List<SalaryAdjustment> adjustments = new ArrayList<>();
     private BigDecimal finalSalary;
     private boolean paid;
+    private boolean visibleToEmployee;
     private Instant paidAt;
     private Instant generatedAt;
 }
